@@ -11,14 +11,14 @@
 </head>
 <body>
 <div class="shell">
-<aside class="sidebar"><div class="brand"><div class="brand-mark">RM</div><div><strong>规则答疑索引</strong><small>ROBOMASTER / 2027</small></div></div><div class="eyebrow nav-label">项目 / 主题</div><nav id="nav" aria-label="项目分组"></nav><div class="side-note">相似问题，一起查阅。<br>多主题问题可交叉归类。<a id="sourceLink" target="_blank" rel="noopener">查看原始共享答疑 ↗</a><a href="qingflow/RMU2027规则答疑.csv" download>下载原始 CSV ↓</a></div></aside>
+<aside class="sidebar"><div class="brand"><div class="brand-mark">RM</div><div><strong>规则答疑索引</strong><small>ROBOMASTER / 2027</small></div></div><div class="eyebrow nav-label">项目 / 主题</div><nav id="nav" aria-label="项目分组"></nav><div class="side-note">相似问题，一起查阅。<br>多主题问题可交叉归类。<a id="sourceLink" target="_blank" rel="noopener">查看原始共享答疑 ↗</a><a href="data/RMU2027规则答疑.csv" download>下载原始 CSV ↓</a><a href="阅读清单.md">查看分组／月份阅读目录 ↗</a></div></aside>
 <main class="main">
 <div class="topline"><span class="eyebrow">SEASON 2027 · KNOWLEDGE BASE</span><span class="date">资料快照 · 2026.10.21</span></div>
-<h1>把规则，理清楚。</h1><p class="intro">从项目出发，按主题查找答案。相似提问已整理为专题，展开即可对照归纳与完整原答。</p>
+<h1>把规则，理清楚。</h1><p class="intro">按兵种／部门查找答疑并记录已读。既有专题保留归纳，新增答疑逐条保留反馈原文，展开可对照完整提问。</p>
 <div class="stats" id="stats"></div>
 <label class="search-wrap" style="display:block"><span class="mobile-label">搜索答疑</span><input id="search" type="search" aria-label="搜索主题、问题、回答、编号或战队" placeholder="搜索关键词、规则编号、问题或战队…" autocomplete="off"><span class="search-key">/</span></label>
-<div class="filters"><div class="chips" id="kinds" aria-label="答疑性质"></div><div class="filter-rest"><select id="event" aria-label="筛选赛事"><option value="">全部赛事</option><option>超级对抗赛</option><option>高校联盟赛</option></select><label class="check"><input id="pending" type="checkbox">仅看待跟进</label><button class="text-button" id="reset">重置筛选</button></div></div>
-<p class="notice">专题归纳为整理笔记，适用赛事以每条原答为准。赛事筛选只显示对应原答，专题归纳保留完整上下文。资料未核验后续更新；附件为原始链接，可能过期。</p>
+<div class="filters"><div class="chips" id="kinds" aria-label="答疑性质"></div><div class="filter-rest"><select id="audience" aria-label="筛选兵种或部门"><option value="">全部兵种／部门</option></select><select id="reading" aria-label="筛选阅读状态"><option value="">全部阅读状态</option><option value="unread">未读</option><option value="read">已读</option></select><select id="event" aria-label="筛选赛事"><option value="">全部赛事</option><option>超级对抗赛</option><option>高校联盟赛</option></select><label class="check"><input id="pending" type="checkbox">仅看待跟进</label><button class="text-button" id="reset">重置筛选</button></div></div>
+<p class="notice">原有专题保留人工归纳；新增条目展示反馈原文，兵种／部门为关键词建议分类，尚待人工核对。适用赛事以每条原答为准。赛事筛选只显示对应原答，专题归纳保留完整上下文。勾选已读保存在当前浏览器，与 Markdown 分别记录；切换兵种／部门可分别记录。资料未核验后续更新；附件为原始链接，可能过期。</p>
 <div class="result-head"><h2><span id="sectionTitle">全部答疑</span><small id="resultCount" role="status" aria-live="polite"></small></h2><div class="actions"><button class="text-button" id="expand">展开专题</button><button class="text-button" id="collapse">全部收起</button><button class="text-button" id="print">打印 / 存为 PDF</button></div></div>
 <div id="results"></div>
 <footer><span>RM 2027 / 规则答疑整理 · 原文保留，专题交叉索引</span><span>本页可离线使用 · 无需安装</span></footer>
@@ -29,13 +29,20 @@
 const DATA=JSON.parse(document.getElementById('faq-data').textContent);
 const $=id=>document.getElementById(id);
 const projects=[...new Set(DATA.topics.map(t=>t.project))];
-const state={project:'',kind:'',query:'',event:'',pending:false};
+const state={project:'',kind:'',query:'',event:'',pending:false,audience:'',reading:''};
+const READ_KEY='rmu2027-reading-v1';
+let readState={};
+try{const saved=JSON.parse(localStorage.getItem(READ_KEY)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))readState=saved}catch{}
+const readKey=t=>(state.audience||'all')+'/'+t.id;
+const isRead=t=>readState[readKey(t)]===t.revision;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const records=t=>t.ids.map(id=>DATA.records[id]);
 const tokens=()=>state.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
 function matchingRecords(t){return records(t).filter(r=>!state.event||r.event===state.event)}
 function matches(t,ignoreProject=false){
  if(!ignoreProject&&state.project&&t.project!==state.project)return false;
+ if(state.audience&&!t.audiences.includes(state.audience))return false;
+ if(state.reading==='read'&&!isRead(t)||state.reading==='unread'&&isRead(t))return false;
  if(state.kind&&t.kind!==state.kind)return false;
  if(state.pending&&!t.status)return false;
  const rs=matchingRecords(t);if(!rs.length)return false;
@@ -47,21 +54,35 @@ function nav(){
  $('kinds').innerHTML=['','规则向','制作规范','流程向'].map(k=>`<button class="chip ${state.kind===k?'selected':''}" data-kind="${k}" aria-pressed="${state.kind===k}">${k||'全部性质'}</button>`).join('');
 }
 function attachmentLinks(urls,label){return urls.filter(u=>/^https?:\/\//i.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${label} ${i+1} ↗</a>`).join('')}
-function original(r){return `<details class="original"><summary>#${r.id} · ${esc(r.event)} · ${esc(r.school)} / ${esc(r.team)}</summary><div class="meta">来源：${esc(r.manual)}　｜　提问 ${esc(r.created)}　｜　更新 ${esc(r.updated)}</div><div class="qa-label">问题原文</div><p class="verbatim">${esc(r.question)}</p><div class="qa-label">反馈原文</div><p class="verbatim answer">${esc(r.answer)||'（暂无反馈）'}</p><div class="attachments">${attachmentLinks(r.attachments,'问题附件')}${attachmentLinks(r.answerAttachments,'反馈附件')}</div></details>`}
-function card(t){const rs=matchingRecords(t);return `<details class="card" id="${t.id}"><summary><div><div class="tags"><span class="tag ${t.kind==='流程向'?'flow':'kind'}">${t.kind}</span>${rs.length>1?`<span class="tag related">${rs.length} 条相关答疑</span>`:`<span class="tag">1 条答疑</span>`}${t.status?`<span class="tag pending">${esc(t.status)}</span>`:''}${[...new Set(rs.map(r=>r.event))].map(e=>`<span class="tag">${e}</span>`).join('')}</div><div class="card-title">${esc(t.title)}</div></div></summary><div class="card-content"><div class="synthesis"><span class="synthesis-label">专题归纳 · 整理笔记</span>${esc(t.summary)}</div>${t.note?`<p class="note">${esc(t.note)}</p>`:''}<div class="source-head"><span>完整原答 · 点击展开对照</span><button class="text-button" data-link="${t.id}">复制专题链接 ↗</button></div>${rs.map(original).join('')}</div></details>`}
+function original(r){return `<details class="original"><summary>#${r.id} · ${esc(r.event)} · ${esc(r.school)} / ${esc(r.team)}</summary><div class="meta">来源：${esc(r.manual)}　｜　记录创建 ${esc(r.created)}　｜　更新 ${esc(r.updated)}</div><div class="qa-label">问题原文</div><p class="verbatim">${esc(r.question)}</p><div class="qa-label">反馈原文</div><p class="verbatim answer">${esc(r.answer)||'（暂无反馈）'}</p><div class="attachments">${attachmentLinks(r.attachments,'问题附件')}${attachmentLinks(r.answerAttachments,'反馈附件')}</div></details>`}
+function card(t){const rs=matchingRecords(t);return `<details class="card" id="${t.id}"><summary><div><div class="tags"><span class="tag ${t.kind==='流程向'?'flow':'kind'}">${t.kind}</span>${rs.length>1?`<span class="tag related">${rs.length} 条相关答疑</span>`:`<span class="tag">1 条答疑</span>`}${t.status?`<span class="tag pending">${esc(t.status)}</span>`:''}${[...new Set(rs.map(r=>r.event))].map(e=>`<span class="tag">${e}</span>`).join('')}</div><div class="card-title">${esc(t.title)}</div></div></summary><div class="card-content"><label class="check" style="margin-bottom:12px"><input type="checkbox" data-read="${t.id}" ${isRead(t)?'checked':''}>已读 · ${esc(state.audience?DATA.audiences.find(a=>a.id===state.audience).name:'全部专题')}</label><div class="synthesis"><span class="synthesis-label">${t.verbatim?'反馈原文 · 未改写':'专题归纳 · 整理笔记'}</span><span style="white-space:pre-wrap">${esc(t.summary)}</span></div>${t.note?`<p class="note">${esc(t.note)}</p>`:''}<div class="source-head"><span>完整原答 · 点击展开对照</span><button class="text-button" data-link="${t.id}">复制专题链接 ↗</button></div>${rs.map(original).join('')}</div></details>`}
 function render(){
  nav();const shown=DATA.topics.filter(t=>matches(t));
  const ids=new Set(shown.flatMap(t=>matchingRecords(t).map(r=>r.id)));
  $('sectionTitle').textContent=state.project||'全部答疑';
- $('resultCount').textContent=`${shown.length} 个专题 · ${ids.size} 条原始答疑`;
+ $('resultCount').textContent=`${shown.length} 个专题 · ${ids.size} 条原始答疑 · 已读 ${shown.filter(isRead).length}/${shown.length}`;
  $('results').innerHTML=shown.length?projects.map((p,i)=>{const ts=shown.filter(t=>t.project===p);return ts.length?`<section class="project-block"><h3 class="project-heading"><span class="project-index">${String(i+1).padStart(2,'0')}</span>${p}<span class="tag">${ts.length} 个专题</span></h3>${ts.map(card).join('')}</section>`:''}).join(''):'<div class="empty"><strong>没有找到匹配的答疑</strong>试试其他关键词，或重置筛选条件。</div>';
 }
-function reset(){Object.assign(state,{project:'',kind:'',query:'',event:'',pending:false});$('search').value='';$('event').value='';$('pending').checked=false;render()}
+function reset(){Object.assign(state,{project:'',kind:'',query:'',event:'',pending:false,audience:'',reading:''});$('audience').value='';$('reading').value='';$('search').value='';$('event').value='';$('pending').checked=false;render()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('[data-project]');if(b){state.project=b.dataset.project;render()}});
 $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(b){state.kind=b.dataset.kind;render()}});
 $('search').addEventListener('input',e=>{state.query=e.target.value.trim();render()});
 $('event').addEventListener('change',e=>{state.event=e.target.value;render()});
 $('pending').addEventListener('change',e=>{state.pending=e.target.checked;render()});
+$('audience').innerHTML+=DATA.audiences.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+$('audience').addEventListener('change',e=>{state.audience=e.target.value;render()});
+$('reading').addEventListener('change',e=>{state.reading=e.target.value;render()});
+$('results').addEventListener('change',e=>{
+ const id=e.target.dataset.read;if(!id)return;
+ const t=DATA.topics.find(t=>t.id===id),key=readKey(t),old=readState[key];
+ if(e.target.checked)readState[key]=t.revision;else delete readState[key];
+ try{localStorage.setItem(READ_KEY,JSON.stringify(readState))}catch{
+  if(old===undefined)delete readState[key];else readState[key]=old;
+  e.target.checked=isRead(t);toast('浏览器无法保存阅读记录，请在 Markdown 清单中记录。');return;
+ }
+ const open=[...document.querySelectorAll('#results details[open]')].map(d=>d.id).filter(Boolean);
+ render();open.forEach(id=>{if($(id))$(id).open=true});
+});
 $('reset').addEventListener('click',reset);
 $('expand').addEventListener('click',()=>document.querySelectorAll('.card').forEach(d=>d.open=true));
 $('collapse').addEventListener('click',()=>document.querySelectorAll('#results details').forEach(d=>d.open=false));
@@ -76,6 +97,7 @@ function followHash(){const id=decodeURIComponent(location.hash.slice(1));if(!DA
 window.addEventListener('hashchange',followHash);
 window.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('search').focus()}});
 $('sourceLink').href=DATA.source;
+document.querySelector('.date').textContent='资料快照 · '+DATA.date;
 $('stats').innerHTML=[[Object.keys(DATA.records).length,'条原始答疑'],[DATA.topics.length,'个归并专题'],[projects.length,'个项目 / 主题'],[DATA.topics.filter(t=>t.status).length,'个待跟进专题']].map(([n,label])=>`<div class="stat"><strong>${n}</strong><span>${label}</span></div>`).join('');
 render();if(location.hash)followHash();
 </script>

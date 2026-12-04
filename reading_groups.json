@@ -1,0 +1,167 @@
+[
+  {
+    "id": "common",
+    "name": "全员通读",
+    "description": "所有成员先阅读通用要求，再阅读自己的兵种或部门分类。关键词无法明确归属的新增答疑也暂收录于此，请协助核对分类。",
+    "projects": [],
+    "topics": [
+      "armor-cover",
+      "wifi-video",
+      "lineup"
+    ]
+  },
+  {
+    "id": "air",
+    "name": "空中机器人／机库",
+    "description": "空中系统的结构、供电、通信、场地行为及反馈事项。",
+    "projects": [
+      "空中系统"
+    ],
+    "topics": [
+      "air-feedback"
+    ]
+  },
+  {
+    "id": "heavy",
+    "name": "重装机器人",
+    "description": "模块化发射机构、尺寸、电气、拆装与增益，以及地面场地通用要求。",
+    "projects": [
+      "重装机器人",
+      "场地与增益"
+    ],
+    "topics": [
+      "air-carry",
+      "armor-stats",
+      "armor-reinforce",
+      "armor-cover",
+      "can",
+      "wifi-video",
+      "lineup"
+    ]
+  },
+  {
+    "id": "infantry",
+    "name": "步兵机器人",
+    "description": "步兵专属答疑与相关地面场地、装甲、通信及阵容要求；不代表完整步兵规则。",
+    "projects": [
+      "场地与增益",
+      "装甲与命中"
+    ],
+    "topics": [
+      "air-carry",
+      "can",
+      "wifi-video",
+      "lineup"
+    ]
+  },
+  {
+    "id": "sentry",
+    "name": "哨兵机器人",
+    "description": "地面场地、装甲与哨兵终端通信相关答疑。",
+    "projects": [
+      "场地与增益",
+      "装甲与命中"
+    ],
+    "topics": [
+      "terminal-comms",
+      "can",
+      "wifi-video",
+      "lineup"
+    ]
+  },
+  {
+    "id": "dart",
+    "name": "飞镖系统",
+    "description": "飞镖装置制作、尺寸测量及空中机器人遮挡基地引导灯相关答疑。",
+    "projects": [
+      "飞镖系统"
+    ],
+    "topics": [
+      "air-base",
+      "can",
+      "wifi-video"
+    ]
+  },
+  {
+    "id": "radar",
+    "name": "雷达／自定义终端",
+    "description": "终端与雷达、哨兵通信，以及运算平台相关要求。",
+    "projects": [
+      "通信与裁判系统"
+    ],
+    "topics": []
+  },
+  {
+    "id": "mechanical",
+    "name": "机械部门",
+    "description": "机器人尺寸、结构、模块化机构、场地适配与装甲布置。",
+    "projects": [
+      "重装机器人",
+      "飞镖系统"
+    ],
+    "topics": [
+      "air-size",
+      "air-shape",
+      "air-measure",
+      "air-launch",
+      "air-carry",
+      "terrain-slope",
+      "terrain-power",
+      "armor-cover",
+      "armor-release"
+    ]
+  },
+  {
+    "id": "electrical",
+    "name": "电控／硬件部门",
+    "description": "电池、运算平台、无线及总线通信、裁判模块与功率要求。",
+    "projects": [
+      "通信与裁判系统"
+    ],
+    "topics": [
+      "air-comms",
+      "air-battery",
+      "air-platform",
+      "heavy-cap",
+      "heavy-speed",
+      "dart-limit",
+      "terrain-power"
+    ]
+  },
+  {
+    "id": "vision",
+    "name": "视觉／算法部门",
+    "description": "通信链路、算力布置、装甲视觉特征及命中统计。",
+    "projects": [
+      "通信与裁判系统"
+    ],
+    "topics": [
+      "air-comms",
+      "air-platform",
+      "air-base",
+      "armor-stats",
+      "armor-reinforce",
+      "armor-release"
+    ]
+  },
+  {
+    "id": "operations",
+    "name": "运营／队长／操作手",
+    "description": "参赛资格、借用公告、阵容、场地增益及关键操作限制。",
+    "projects": [
+      "参赛事务",
+      "场地与增益"
+    ],
+    "topics": [
+      "heavy-split",
+      "heavy-install",
+      "heavy-unlock",
+      "heavy-buffs",
+      "armor-stats",
+      "armor-reinforce",
+      "air-base",
+      "air-attack",
+      "air-carry"
+    ]
+  }
+]

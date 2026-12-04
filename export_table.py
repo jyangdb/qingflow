@@ -5,27 +5,33 @@ import csv
 import json
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
-VIEW = "fpckam8gs001"
-SOURCE = f"https://qingflow.com/appView/fpckalpss002/shareView/{VIEW}?qfVersion=mysql"
+SOURCE = "https://qingflow.com/appView/g79clgn1kk02/shareView/g79clh9dkk02"
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 
 
-def fetch_pages():
+def fetch_pages(source=SOURCE):
+    parsed = urlparse(source)
+    match = re.fullmatch(r'/appView/[^/]+/shareView/([^/]+)/?', parsed.path)
+    if parsed.scheme != 'https' or parsed.netloc != 'qingflow.com' or not match:
+        raise ValueError('Expected an HTTPS qingflow.com shared view URL')
+    view = match.group(1)
     pages = []
     seen = set()
     while True:
         body = {"filter": {"pageNum": len(pages) + 1, "pageSize": 50,
                            "type": 8, "queryKey": None, "sorts": []}}
         request = Request(
-            f"https://qingflow.com/api/view/{VIEW}/apply/filter",
+            f"https://qingflow.com/api/view/{view}/apply/filter",
             data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json", "qfVersion": "mysql",
-                     "Referer": SOURCE})
+                     "Referer": source})
         with urlopen(request, timeout=30) as response:
             page = json.load(response)
         if page.get("code") != 0:
@@ -51,6 +57,8 @@ def table(pages):
     for record in records:
         for answer in record["answers"]:
             fields.setdefault(answer["queId"], answer["queTitle"].strip())
+    headers = list(fields.values())
+    time_headers = [name for name in ('申请时间', '更新时间') if name not in headers]
     rows = []
     for record in records:
         answers = {a["queId"]: a for a in record["answers"]}
@@ -65,8 +73,15 @@ def table(pages):
                     text = value.get("value", "")
                 values.append(str(text or ""))
             row.append("\n".join(values))
+        for name in time_headers:
+            if name == '申请时间':
+                value = record.get('applyBaseInfo', {}).get('applyTime') or ''
+                row.append(value.replace('T', ' '))
+            else:
+                value = record.get('lastUpdateTime')
+                row.append(datetime.fromtimestamp(int(value) / 1000, ZoneInfo('Asia/Hong_Kong')).strftime('%Y-%m-%d %H:%M:%S') if value else '')
         rows.append(row)
-    return list(fields.values()), rows
+    return headers + time_headers, rows
 
 
 def column(index):
@@ -126,9 +141,10 @@ def write_xlsx(path, headers, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input-json', nargs='+', type=Path, help='Export saved API responses instead of fetching')
-    parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument('--output-dir', type=Path, default=Path(__file__).resolve().parent / 'data')
+    parser.add_argument('--source', default=SOURCE, help='Qingflow shared view URL')
     args = parser.parse_args()
-    pages = [json.loads(p.read_text()) for p in args.input_json] if args.input_json else fetch_pages()
+    pages = [json.loads(p.read_text()) for p in args.input_json] if args.input_json else fetch_pages(args.source)
     headers, rows = table(pages)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     stem = args.output_dir / 'RMU2027规则答疑'
@@ -138,7 +154,7 @@ def main():
         writer.writerow(headers)
         writer.writerows(rows)
     write_xlsx(stem.with_suffix('.xlsx'), headers, rows)
-    raw = {'source': SOURCE, 'exported_at': datetime.now().astimezone().isoformat(), 'pages': pages}
+    raw = {'source': args.source, 'exported_at': datetime.now().astimezone().isoformat(), 'pages': pages}
     stem.with_suffix('.json').write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding='utf-8')
     print(f'Exported {len(rows)} unique records, {len(headers)} columns to {args.output_dir}')
 
